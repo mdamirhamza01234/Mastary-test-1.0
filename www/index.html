@@ -78,6 +78,18 @@
   .metric:nth-child(2){border-top-color:var(--sec);} .metric:nth-child(3){border-top-color:var(--gold);}
   .metric b{display:block; font-size:21px; font-weight:700;}
   .metric span{font-size:12px; color:var(--ink-faint);}
+  .ser-row{display:flex; flex-direction:column; gap:12px; margin-bottom:22px;}
+  .ser-card{display:flex; align-items:center; gap:14px; width:100%; text-align:left; color:inherit; font:inherit; cursor:pointer; background:var(--card); border:1px solid var(--card-line); border-left:4px solid var(--pri); border-radius:16px; padding:16px;}
+  .ser-card.s2{border-left-color:var(--gold);}
+  .ser-card:active{transform:scale(.985);}
+  .ser-badge{flex:0 0 auto; width:58px; height:58px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; border:2px solid var(--pri); color:#fff;}
+  .ser-card.s2 .ser-badge{border-color:var(--gold);}
+  .ser-txt{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+  .ser-txt b{font-size:19px; font-weight:700;}
+  .ser-txt small{font-size:12.5px; color:var(--ink-faint);}
+  .ser-go{font-size:30px; color:var(--ink-faint);}
+  .ser-back{background:var(--card); color:inherit; font:inherit; border:1px solid var(--card-line); border-radius:999px; padding:9px 16px; margin-bottom:16px; cursor:pointer;}
+  .ser-back[hidden],.ser-row[hidden]{display:none;}
   .metric-row.fit{flex-wrap:nowrap; gap:10px;}
   .metric-row.fit .metric{flex:1; min-width:0; padding:13px 12px;}
 
@@ -396,15 +408,23 @@
     <h1 class="display">Dream. Prepare.<br><span class="grad">Achieve.</span></h1>
     <p class="lede quote" id="dailyQuote"></p>
 
-    <div class="metric-row fit">
-      <div class="metric"><b id="cPaper">0</b><span>Question papers</span></div>
-      <div class="metric"><b id="cKey">0</b><span>Solutions</span></div>
-      <div class="metric"><b id="cMock">0</b><span>Mock tests</span></div>
+    <div class="ser-row" id="serRow">
+      <button type="button" class="ser-card s1" onclick="setSer(1)">
+        <span class="ser-badge">1.0</span>
+        <span class="ser-txt"><b>Mastery 1.0</b><small id="serN1">&nbsp;</small><small id="serD1">&nbsp;</small></span>
+        <span class="ser-go">&rsaquo;</span>
+      </button>
+      <button type="button" class="ser-card s2" onclick="setSer(2)">
+        <span class="ser-badge">2.0</span>
+        <span class="ser-txt"><b>Mastery 2.0</b><small id="serN2">&nbsp;</small><small id="serD2">&nbsp;</small></span>
+        <span class="ser-go">&rsaquo;</span>
+      </button>
     </div>
+    <button type="button" class="ser-back" id="serBack" onclick="setSer(null)" hidden>&lsaquo; Back &middot; <b></b></button>
 
     <div class="search-shell">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="searchBox" type="text" placeholder="Search a test, e.g. '1.5'">
+      <input id="searchBox" type="text" placeholder="Search a test, e.g. '1.5' or '2.5'">
     </div>
   </header>
 
@@ -496,7 +516,11 @@ const META = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad2 = n => (n < 10 ? '0' : '') + n;
-const testName = n => 'Mastary Test 1.' + n;
+const serOf = n => n >= 100 ? 2 : 1;
+const lblOf = n => n >= 100 ? '2.' + (n - 100) : '1.' + n;
+const testName = n => 'Mastary Test ' + lblOf(n);
+let curSer = null;
+try{ const v = sessionStorage.getItem('mst_ser'); if(v === '1' || v === '2') curSer = +v; }catch(e){}
 
 let sets = [];
 let manifest = {};
@@ -546,7 +570,7 @@ function cardHTML(s, i){
   return `
   <div class="card${have ? '' : ' pending'}" style="animation-delay:${Math.min(i, 8) * 0.04}s">
     <div class="card-head">
-      <div class="idx">1.${s.n}</div>
+      <div class="idx">${lblOf(s.n)}</div>
       <div>
         <h3>${t}</h3>
         <p>${sub}</p>
@@ -561,18 +585,36 @@ function cardHTML(s, i){
   </div>`;
 }
 function matches(s, q){
-  const n = String(s.n), p = pad2(s.n);
-  if(/^\d+$/.test(q)) return n === q || p === q;            // "4" or "04" -> only test 4
-  return ('mastery test 1.' + n).includes(q) || ('test 1.' + n).includes(q) || ('1.' + n).includes(q) || ('test ' + n).includes(q) || (META[s.n] || '').toLowerCase().includes(q);
+  const L = lblOf(s.n), k = String(s.n >= 100 ? s.n - 100 : s.n), p = pad2(+k);
+  if(/^\d+$/.test(q)) return k === q || p === q;            // "4" or "04" -> test 4 of either series
+  return ('mastery test ' + L).includes(q) || ('mastary test ' + L).includes(q) || ('test ' + L).includes(q) || L.includes(q) || (META[s.n] || '').toLowerCase().includes(q);
 }
 function renderCards(list){
+  const q = $('searchBox').value.trim();
   $('cardArea').innerHTML = list.map(cardHTML).join('');
-  $('emptyState').classList.toggle('show', list.length === 0);
+  $('emptyState').classList.toggle('show', list.length === 0 && (!!q || !!curSer));
+  const land = !curSer && !q;
+  $('serRow').hidden = !land;
+  $('serBack').hidden = land || (!curSer);
+  $('serBack').querySelector('b').textContent = curSer ? 'Mastery ' + curSer + '.0' : '';
+}
+function setSer(v){
+  curSer = v; try{ v ? sessionStorage.setItem('mst_ser', String(v)) : sessionStorage.removeItem('mst_ser'); }catch(e){}
+  $('searchBox').value = ''; renderCards(filtered()); window.scrollTo({top: 0});
+}
+function serCounts(){
+  [1, 2].forEach(v => {
+    const list = sets.filter(s => serOf(s.n) === v);
+    const c = k => list.filter(s => (manifest[String(s.n)] || {})[k]).length;
+    const el = $('serN' + v); if(el) el.textContent = list.length + (list.length === 1 ? ' test' : ' tests');
+    const d = $('serD' + v); if(d) d.textContent = c('paper') + ' Paper \u00b7 ' + c('key') + ' Solutions \u00b7 ' + c('mock') + ' Mock';
+  });
 }
 $('searchBox').addEventListener('input', () => renderCards(filtered()));
 function filtered(){
   const q = $('searchBox').value.trim().toLowerCase();
-  return q ? sets.filter(s => matches(s, q)) : sets;
+  if(q) return sets.filter(s => matches(s, q));
+  return curSer ? sets.filter(s => serOf(s.n) === curSer) : [];
 }
 
 /* ---------- records list ---------- */
@@ -823,9 +865,7 @@ function buildSets(){
   Object.keys(manifest).forEach(k => { nums[k] = 1; });
   sets = Object.keys(nums).map(Number).sort((a, b) => a - b).map(n => ({ n }));
   const count = k => Object.keys(manifest).filter(n => manifest[n][k]).length;
-  $('cPaper').textContent = count('paper');
-  $('cKey').textContent = count('key');
-  $('cMock').textContent = count('mock');
+  serCounts();
   renderAll();
 }
 try { if(window.Capacitor && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('ExamLock')) Capacitor.Plugins.ExamLock.stop().catch(function(){}); } catch(e){}   // never stay pinned on the home page

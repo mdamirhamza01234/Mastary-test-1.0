@@ -28,6 +28,16 @@ def classify(name):
     ext = ext.lower()
     if ext not in (".html", ".htm", ".pdf"):
         return None
+    # Mastery Test Series 2.x (e.g. "MASTERY 2.5.html", "Mastery Test Series-2.10_..._Question paper.pdf") -> test id 100 + x
+    m2 = re.search(r"(?<![\d.])2\.(\d{1,2})(?![\d.])", base)
+    if m2 and not re.match(r"^\s*\d+\s*[sS]?[\s_\-]", base):
+        n, solution = 100 + int(m2.group(1)), False
+        if ext in (".html", ".htm"):
+            return n, "mock", ".html"
+        low = base.lower()
+        if re.search(r"key|ans|solution|\bsol\b", low):
+            return n, "key", ".pdf"
+        return n, "paper", ".pdf"
     m = re.match(r"^\s*0*(\d{1,2})\s*([sS])?(?=[\s_\-.]|$)", base)
     if m:
         n, solution = int(m.group(1)), bool(m.group(2))
@@ -39,7 +49,7 @@ def classify(name):
     if ext in (".html", ".htm"):
         return n, "mock", ".html"
     low = base.lower()
-    if solution or re.search(r"key|ans|solution", low):
+    if solution or re.search(r"key|ans|solution|\bsol\b", low):
         return n, "key", ".pdf"
     return n, "paper", ".pdf"
 

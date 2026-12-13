@@ -47,7 +47,7 @@
     var now = Date.now();
     var rec = {
       id: now, set: setNo, ts: now,
-      title: setNo ? 'Mastary Test 1.' + setNo + ' · Mock' : document.title,
+      title: setNo ? 'Mastary Test ' + (setNo >= 100 ? '2.' + (setNo - 100) : '1.' + setNo) + ' · Mock' : document.title,
       score: Math.round(score * 100) / 100, max: n * 4,
       correct: c, wrong: w, skipped: s,
       subjects: subjects, subj: subj, subjMax: max,

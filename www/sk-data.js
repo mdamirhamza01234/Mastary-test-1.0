@@ -18,7 +18,7 @@
     try { var a = JSON.parse(localStorage.getItem(REC_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
-  function TN(n) { return 'Test 1.' + n; }
+  function TN(n) { return 'Test ' + (n >= 100 ? '2.' + (n - 100) : '1.' + n); }
   function sq(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
   function cut(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   function fmtTime(sec) {

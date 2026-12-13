@@ -28,7 +28,9 @@ jobs:
           python-version: "3.11"
 
       - name: Prepare papers, solutions and mock tests
-        run: python scripts/build_manifest.py
+        run: |
+          python scripts/build_manifest.py
+          echo "{\"n\": ${{ github.run_number }}}" > www/build.json
 
       - name: Install Capacitor
         run: npm install

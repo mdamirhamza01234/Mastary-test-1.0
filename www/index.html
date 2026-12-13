@@ -78,6 +78,11 @@
   .metric:nth-child(2){border-top-color:var(--sec);} .metric:nth-child(3){border-top-color:var(--gold);}
   .metric b{display:block; font-size:21px; font-weight:700;}
   .metric span{font-size:12px; color:var(--ink-faint);}
+  #updBar{position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top,0px) + 10px); z-index:2147482000; display:none; align-items:center; gap:10px; background:linear-gradient(90deg,#7c3aed,#fb923c); color:#fff; border-radius:14px; padding:11px 14px; box-shadow:0 8px 24px rgba(0,0,0,.45); font-size:14px;}
+  #updBar.show{display:flex;}
+  #updBar span{flex:1; line-height:1.3;}
+  #updBar a{background:#fff; color:#4c1d95; font-weight:700; text-decoration:none; border-radius:10px; padding:8px 12px; white-space:nowrap;}
+  #updBar button{background:transparent; border:0; color:#fff; font-size:22px; line-height:1; padding:0 4px; cursor:pointer;}
   .ser-row{display:flex; flex-direction:column; gap:12px; margin-bottom:22px;}
   .ser-card{display:flex; align-items:center; gap:14px; width:100%; text-align:left; color:inherit; font:inherit; cursor:pointer; background:var(--card); border:1px solid var(--card-line); border-left:4px solid var(--pri); border-radius:16px; padding:16px;}
   .ser-card.s2{border-left-color:var(--gold);}
@@ -431,8 +436,9 @@
   <main id="cardArea"></main>
   <div class="empty-state" id="emptyState">No test matches that search.</div>
 
+  <div id="updBar"><span id="updTxt">Naya update aaya hai</span><a id="updGo" href="#" target="_blank" rel="noopener">Update</a><button type="button" id="updX" aria-label="Close">&times;</button></div>
   <div class="author-line">Author: <b>Md Amir Hamza</b></div>
-  <footer>Everything is stored in the app &mdash; no internet needed.</footer>
+  <footer><a href="https://github.com/mdamirhamza01234/Mastary-test-1.0/releases/latest/download/Mastery-Test.apk" target="_blank" rel="noopener" style="color:inherit">Latest APK download</a> &middot; Everything is stored in the app &mdash; no internet needed.</footer>
 </div>
 
 <!-- ============ TEST RECORDS ============ -->
@@ -899,6 +905,33 @@ renderRecords();
     c.textContent=E[d.getDay()]+' ('+D[d.getDay()]+')\n'+d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
   }
   tick(); setInterval(tick,15000); document.addEventListener('visibilitychange',tick);
+})();
+
+/* ---------- auto update check: compares this build with the newest GitHub release ---------- */
+(function(){
+  var REPO = 'mdamirhamza01234/Mastary-test-1.0';
+  var APK = 'https://github.com/' + REPO + '/releases/latest/download/Mastery-Test.apk';
+  var bar = document.getElementById('updBar');
+  if(!bar) return;
+  document.getElementById('updX').onclick = function(){ bar.classList.remove('show'); try{ sessionStorage.setItem('mst_upd_x', '1'); }catch(e){} };
+  function check(){
+    try{ if(sessionStorage.getItem('mst_upd_x')) return; }catch(e){}
+    if(navigator.onLine === false) return;
+    fetch('build.json', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }).then(function(b){
+      var mine = b && +b.n; if(!mine) return;
+      return fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        var m = j && /build-(\d+)/.exec(j.tag_name || ''); if(!m) return;
+        var latest = +m[1];
+        if(latest > mine){
+          document.getElementById('updTxt').textContent = 'Naya update aaya hai (build ' + latest + '). Purana: ' + mine + '.';
+          document.getElementById('updGo').href = APK;
+          bar.classList.add('show');
+        }
+      });
+    }).catch(function(){});
+  }
+  setTimeout(check, 4000);
+  window.addEventListener('online', function(){ setTimeout(check, 1500); });
 })();
 </script>
 </body>

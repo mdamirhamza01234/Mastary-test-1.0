@@ -345,6 +345,24 @@
   @media (prefers-reduced-motion: reduce){ #splash .spark,#splash .blob{animation:none;} .s-ring{display:none;} }
 
   @media (prefers-reduced-motion: reduce){ .card{animation:none; opacity:1; transform:none;} .card.pending{opacity:.62;} .drawer,.sheet,.scrim{transition:none;} }
+  /* ---------- series swipe card ---------- */
+  .ser-box{margin:18px 0 14px;}
+  .ser-track{display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none;}
+  .ser-track::-webkit-scrollbar{display:none;}
+  .slide{flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; background:var(--card); border:1px solid var(--card-line); border-top:4px solid var(--pri); border-radius:18px; padding:14px 14px 16px;}
+  .slide.s2{border-top-color:var(--gold);}
+  .slide-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px;}
+  .slide-head b{font-family:var(--serif); font-size:20px;}
+  .slide-head small{color:var(--ink-faint); font-size:12.5px;}
+  .stats{display:flex;}
+  .st{flex:1; text-align:center; padding:0 4px;}
+  .st + .st{border-left:1px solid var(--line);}
+  .st b{display:block; font-size:28px;}
+  .st.p b{color:var(--pri);} .st.k b{color:var(--sec);} .st.m b{color:var(--gold);}
+  .st small{display:block; font-size:12px; color:var(--ink-soft);}
+  .ser-dots{display:flex; justify-content:center; gap:8px; margin-top:10px;}
+  .ser-dots button{width:8px; height:8px; padding:0; border:0; border-radius:99px; background:var(--line); transition:width .2s;}
+  .ser-dots button.on{width:22px; background:var(--gold);}
 </style>
 </head>
 <body>
@@ -413,19 +431,22 @@
     <h1 class="display">Dream. Prepare.<br><span class="grad">Achieve.</span></h1>
     <p class="lede quote" id="dailyQuote"></p>
 
-    <div class="ser-row" id="serRow">
-      <button type="button" class="ser-card s1" onclick="setSer(1)">
-        <span class="ser-badge">1.0</span>
-        <span class="ser-txt"><b>Mastery 1.0</b><small id="serN1">&nbsp;</small><small id="serD1">&nbsp;</small></span>
-        <span class="ser-go">&rsaquo;</span>
-      </button>
-      <button type="button" class="ser-card s2" onclick="setSer(2)">
-        <span class="ser-badge">2.0</span>
-        <span class="ser-txt"><b>Mastery 2.0</b><small id="serN2">&nbsp;</small><small id="serD2">&nbsp;</small></span>
-        <span class="ser-go">&rsaquo;</span>
-      </button>
+    <div class="ser-box" id="serRow">
+      <div class="ser-track" id="serTrack">
+        <section class="slide s1">
+          <div class="slide-head"><b>MASTERY 1.0</b><small id="serN1">&nbsp;</small></div>
+          <div class="stats"><span class="st p"><b id="stP1">0</b><small>Question papers</small></span><span class="st k"><b id="stK1">0</b><small>Solutions</small></span><span class="st m"><b id="stM1">0</b><small>Mock tests</small></span></div>
+        </section>
+        <section class="slide s2">
+          <div class="slide-head"><b>MASTERY 2.0</b><small id="serN2">&nbsp;</small></div>
+          <div class="stats"><span class="st p"><b id="stP2">0</b><small>Question papers</small></span><span class="st k"><b id="stK2">0</b><small>Solutions</small></span><span class="st m"><b id="stM2">0</b><small>Mock tests</small></span></div>
+        </section>
+      </div>
+      <div class="ser-dots">
+        <button type="button" data-v="1" aria-label="Mastery 1.0"></button>
+        <button type="button" data-v="2" aria-label="Mastery 2.0"></button>
+      </div>
     </div>
-    <button type="button" class="ser-back" id="serBack" onclick="setSer(null)" hidden>&lsaquo; Back &middot; <b></b></button>
 
     <div class="search-shell">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -525,7 +546,7 @@ const pad2 = n => (n < 10 ? '0' : '') + n;
 const serOf = n => n >= 100 ? 2 : 1;
 const lblOf = n => n >= 100 ? '2.' + (n - 100) : '1.' + n;
 const testName = n => 'Mastary Test ' + lblOf(n);
-let curSer = null;
+let curSer = 1;
 try{ const v = sessionStorage.getItem('mst_ser'); if(v === '1' || v === '2') curSer = +v; }catch(e){}
 
 let sets = [];
@@ -599,28 +620,45 @@ function renderCards(list){
   const q = $('searchBox').value.trim();
   $('cardArea').innerHTML = list.map(cardHTML).join('');
   $('emptyState').classList.toggle('show', list.length === 0 && (!!q || !!curSer));
-  const land = !curSer && !q;
-  $('serRow').hidden = !land;
-  $('serBack').hidden = land || (!curSer);
-  $('serBack').querySelector('b').textContent = curSer ? 'Mastery ' + curSer + '.0' : '';
+  $('serRow').hidden = !!q;
+  if(!q) syncSlide();
+}
+function syncDots(){
+  document.querySelectorAll('.ser-dots button').forEach(d => d.classList.toggle('on', +d.dataset.v === curSer));
+}
+function syncSlide(){
+  const t = $('serTrack'), s = t.children[curSer - 1];
+  if(Math.round(t.scrollLeft / (t.clientWidth || 1)) !== curSer - 1) t.scrollLeft = s.offsetLeft - t.children[0].offsetLeft;
+  syncDots();
 }
 function setSer(v){
-  curSer = v; try{ v ? sessionStorage.setItem('mst_ser', String(v)) : sessionStorage.removeItem('mst_ser'); }catch(e){}
-  $('searchBox').value = ''; renderCards(filtered()); window.scrollTo({top: 0});
+  if(v === curSer) return;
+  curSer = v; try{ sessionStorage.setItem('mst_ser', String(v)); }catch(e){}
+  syncDots(); $('cardArea').innerHTML = filtered().map(cardHTML).join('');
+  $('emptyState').classList.toggle('show', filtered().length === 0);
 }
+$('serTrack').addEventListener('scroll', () => {
+  const t = $('serTrack');
+  if(!t.clientWidth) return;
+  setSer(t.scrollLeft > t.clientWidth / 2 ? 2 : 1);
+}, { passive: true });
+document.querySelectorAll('.ser-dots button').forEach(d => d.addEventListener('click', () => {
+  const t = $('serTrack');
+  t.scrollTo({ left: t.children[d.dataset.v - 1].offsetLeft - t.children[0].offsetLeft, behavior: 'smooth' });
+}));
 function serCounts(){
   [1, 2].forEach(v => {
     const list = sets.filter(s => serOf(s.n) === v);
     const c = k => list.filter(s => (manifest[String(s.n)] || {})[k]).length;
     const el = $('serN' + v); if(el) el.textContent = list.length + (list.length === 1 ? ' test' : ' tests');
-    const d = $('serD' + v); if(d) d.textContent = c('paper') + ' Paper \u00b7 ' + c('key') + ' Solutions \u00b7 ' + c('mock') + ' Mock';
+    $('stP' + v).textContent = c('paper'); $('stK' + v).textContent = c('key'); $('stM' + v).textContent = c('mock');
   });
 }
 $('searchBox').addEventListener('input', () => renderCards(filtered()));
 function filtered(){
   const q = $('searchBox').value.trim().toLowerCase();
   if(q) return sets.filter(s => matches(s, q));
-  return curSer ? sets.filter(s => serOf(s.n) === curSer) : [];
+  return sets.filter(s => serOf(s.n) === curSer);
 }
 
 /* ---------- records list ---------- */
